@@ -1,0 +1,46 @@
+Feature,Importance
+num__TotalCharges,0.15964126369627782
+num__tenure,0.1402370635558608
+num__MonthlyCharges,0.13819211303255827
+cat__Contract_Month-to-month,0.05115062224731736
+cat__OnlineSecurity_No,0.03306752060680599
+cat__PaymentMethod_Electronic check,0.03085808266260192
+cat__TechSupport_No,0.02819778797318864
+cat__InternetService_Fiber optic,0.026040608334808944
+num__SeniorCitizen,0.019725164229433545
+cat__OnlineBackup_No,0.018339771302919358
+cat__gender_Female,0.017729743368845835
+cat__gender_Male,0.017690892140347976
+cat__Contract_Two year,0.016785255213298402
+cat__PaperlessBilling_Yes,0.01600033135958359
+cat__DeviceProtection_No,0.015955614009124812
+cat__Partner_No,0.014685647401711906
+cat__PaperlessBilling_No,0.014598182729446832
+cat__Partner_Yes,0.01450893526644505
+cat__MultipleLines_Yes,0.013307127346916348
+cat__MultipleLines_No,0.013190906666443727
+cat__OnlineBackup_Yes,0.013139242830272273
+cat__Dependents_Yes,0.012512313847713686
+cat__PaymentMethod_Bank transfer (automatic),0.012055338951899995
+cat__PaymentMethod_Credit card (automatic),0.011964374446419807
+cat__Dependents_No,0.011932102940922003
+cat__StreamingMovies_Yes,0.011850991143231723
+cat__StreamingTV_Yes,0.01181163698814044
+cat__OnlineSecurity_Yes,0.01161192595173191
+cat__DeviceProtection_Yes,0.011580729859768357
+cat__InternetService_DSL,0.011545435310649301
+cat__StreamingTV_No,0.011187129852553615
+cat__StreamingMovies_No,0.01102448777228974
+cat__PaymentMethod_Mailed check,0.010881475963446803
+cat__TechSupport_Yes,0.010739907934110123
+cat__Contract_One year,0.010534741881668704
+cat__StreamingMovies_No internet service,0.0036834914173413604
+cat__TechSupport_No internet service,0.0031264908336120696
+cat__PhoneService_No,0.002893854662768773
+cat__MultipleLines_No phone service,0.002874817850743101
+cat__PhoneService_Yes,0.0028102914549915604
+cat__StreamingTV_No internet service,0.0027189239756829344
+cat__DeviceProtection_No internet service,0.002324251080411675
+cat__InternetService_No,0.0019723431102364616
+cat__OnlineBackup_No internet service,0.0018296434934084822
+cat__OnlineSecurity_No internet service,0.0014914233020477462
