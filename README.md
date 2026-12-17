@@ -1,49 +1,240 @@
-
 # Customer Churn Prediction
 
-An end-to-end machine learning project that predicts
-whether a telecom customer is likely to leave a service.
+An end-to-end machine learning project for exploring and predicting
+telecommunications customer churn. The project includes data exploration,
+preprocessing, model training and evaluation notebooks, saved evaluation
+reports, and a Streamlit application for interactive predictions.
 
-## Project Overview
+## Project overview
 
-This project explores customer churn prediction using
-machine learning techniques. It uses customer demographic,
-account, service, and billing information to identify
-patterns associated with customer churn.
+The goal is to estimate whether a telecom customer is likely to leave the
+service based on their account, service, demographic, and billing information.
+The project uses the IBM Telco Customer Churn dataset and predicts its
+`Churn` target.
 
-## Objectives
+The current interactive application uses a tuned XGBoost classifier. It
+displays an estimated churn probability, a risk band, and a threshold-based
+prediction. These outputs are estimates and are not guaranteed outcomes.
 
-- Understand customer churn through exploratory data analysis.
-- Perform data cleaning and feature engineering.
-- Train and compare multiple classification models.
-- Evaluate model performance using appropriate metrics.
-- Explain model predictions.
-- Build a prediction API and web interface.
-
-## Dataset
-
-IBM Telco Customer Churn Dataset:
-
-https://www.kaggle.com/datasets/blastchar/telco-customer-churn
-
-Download the CSV and place it at:
-
-`data/raw/telco_customer_churn.csv`
-
-## Technology Stack
+## Technology stack
 
 - Python
 - Pandas and NumPy
+- Scikit-learn and XGBoost
 - Matplotlib and Seaborn
-- Scikit-learn
-- XGBoost
-- SHAP
-- FastAPI
+- Jupyter Notebook
 - Streamlit
 
-## Project Status
+## Dataset
 
-Currently in the initial setup and data understanding phase.
+The source dataset is the
+[IBM Telco Customer Churn dataset on Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn).
+The CSV is not included in the repository. Download it and save it as:
+
+```text
+data/raw/telco_customer_churn.csv
+```
+
+The notebooks report 7,043 customer records, including 1,869 churned and
+5,174 retained customers. The preprocessing workflow converts `TotalCharges`
+to numeric, handles missing values, removes `customerID`, separates the
+features from the `Churn` target, and uses a stratified train/test split.
+The saved split contains 5,634 training rows and 1,409 test rows.
+
+The raw dataset and generated data files are excluded from Git by
+`.gitignore`. Obtain the dataset from its source before running the data
+inspection and notebook workflows.
+
+## Modeling workflow
+
+The notebooks are numbered in the recommended order:
+
+1. `01_data_understanding.ipynb` - initial dataset understanding.
+2. `02_eda.ipynb` - exploratory analysis and business observations.
+3. `03_preprocessing.ipynb` - data cleaning, stratified splitting, and
+   numerical/categorical preprocessing pipelines.
+4. `04_model_training.ipynb` - trains Logistic Regression, Decision Tree,
+   Random Forest, and XGBoost models.
+5. `05_model_evaluation.ipynb` - compares model performance and reviews
+   evaluation results.
+6. `06_model_optimization.ipynb` - investigates class imbalance, tunes model
+   parameters, optimizes a classification threshold, and saves the final
+   prediction package.
+
+The preprocessing workflow uses a fitted preprocessing pipeline so prediction
+inputs receive the same transformations used during training. Model
+optimization investigates class weighting, SMOTE, and XGBoost
+`scale_pos_weight`; the tuned model parameters are selected using
+cross-validation with F1 as the scoring metric.
+
+## Final model evaluation
+
+The final evaluation report is `reports/final_model_evaluation.csv`. It records
+the following results for the tuned XGBoost model at a classification
+threshold of approximately `0.62`:
+
+| Metric | Result |
+| --- | ---: |
+| Accuracy | 78.57% |
+| Precision | 58.00% |
+| Recall | 69.79% |
+| F1 score | 63.35% |
+| ROC-AUC | 84.50% |
+| PR-AUC | 66.39% |
+
+Accuracy measures the share of all predictions that are correct. Precision
+measures how often predicted churners actually churn; recall measures how
+many actual churners are identified. F1 balances precision and recall.
+ROC-AUC and PR-AUC summarize ranking performance across thresholds.
+
+The application also assigns descriptive risk bands based on probability:
+
+- **Low risk:** below 30%
+- **Medium risk:** from 30% to below 60%
+- **High risk:** 60% or above
+
+These risk bands are separate from the model's approximately 62% classification
+threshold. A risk band is descriptive; the threshold determines the
+likely-to-churn versus unlikely-to-churn prediction.
+
+## Project structure
+
+```text
+CustomerChurnPrediction/
+|-- app.py
+|-- requirements.txt
+|-- README.md
+|-- LICENSE
+|-- .gitignore
+|-- src/
+|   |-- __init__.py
+|   |-- inspect_data.py
+|   `-- prediction.py
+|-- data/
+|   |-- raw/
+|   |   |-- .gitkeep
+|   |   `-- telco_customer_churn.csv       # download separately; ignored by Git
+|   `-- processed/
+|       |-- .gitkeep
+|       `-- processed_data.joblib           # generated by notebook 03; ignored
+|-- models/
+|   |-- .gitkeep
+|   |-- preprocessor.joblib                 # generated by notebook 03; ignored
+|   |-- final_churn_model_package.joblib    # generated by notebook 06; ignored
+|   |-- final_churn_model.joblib            # generated model; ignored
+|   |-- decision_tree.joblib                # generated model; ignored
+|   |-- logistic_regression.joblib          # generated model; ignored
+|   |-- random_forest.joblib                # generated model; ignored
+|   `-- xgboost.joblib                      # generated model; ignored
+|-- notebooks/
+|   |-- 01_data_understanding.ipynb
+|   |-- 02_eda.ipynb
+|   |-- 03_preprocessing.ipynb
+|   |-- 04_model_training.ipynb
+|   |-- 05_model_evaluation.ipynb
+|   `-- 06_model_optimization.ipynb
+`-- reports/
+    |-- final_model_evaluation.csv
+    |-- hyperparameter_tuning_results.csv
+    |-- imbalance_handling_results.csv
+    |-- model_evaluation_results.csv
+    |-- random_forest_feature_importance.csv
+    |-- threshold_optimization_results.csv
+    |-- xgboost_feature_importance.csv
+    `-- figures/
+        |-- 01_churn_distribution.png
+        |-- 02_numerical_distributions.png
+        |-- 03_categorical_distributions.png
+        |-- 04_tenure_by_churn.png
+        |-- 05_monthly_charges_by_churn.png
+        `-- 06_correlation_heatmap.png
+```
+
+Files marked as generated are local artifacts and are not tracked by Git.
+In particular, the Streamlit app requires both
+`models/final_churn_model_package.joblib` and `models/preprocessor.joblib`.
+
+## Requirements and installation
+
+The development environment uses Python 3.12.4. From the project root, create
+and activate a virtual environment, then install the pinned dependencies:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+On macOS or Linux, activate the environment with:
+
+```bash
+source .venv/bin/activate
+```
+
+## Prepare model artifacts
+
+The raw dataset and model files are not included in Git. To prepare them:
+
+1. Download the dataset and place the CSV at
+   `data/raw/telco_customer_churn.csv`.
+2. Start Jupyter from the project root:
+
+   ```bash
+   jupyter notebook
+   ```
+
+3. Run the notebooks in order. At minimum, run
+   `03_preprocessing.ipynb` to create
+   `data/processed/processed_data.joblib` and
+   `models/preprocessor.joblib`, then run
+   `06_model_optimization.ipynb` to create
+   `models/final_churn_model_package.joblib`.
+
+The earlier notebooks document the dataset exploration, training, and
+evaluation work. Run them in sequence to reproduce the full workflow.
+
+## Run the Streamlit application
+
+After preparing the model artifacts and installing the dependencies, run:
+
+```bash
+streamlit run app.py
+```
+
+Streamlit opens the application in a browser. Enter the customer's demographic,
+service, contract, and billing details, then select **Predict Churn**. The app
+validates related service selections, displays the churn probability and risk
+band, and provides a **Clear / Reset Form** option.
+
+The prediction code in `src/prediction.py` expects 19 customer features and
+returns the predicted class, churn probability, risk level, and the threshold
+loaded from the final model package.
+
+## Inspect the raw dataset
+
+After placing the CSV in the expected location, run the data inspection
+module from the project root:
+
+```bash
+python -m src.inspect_data
+```
+
+It reports the dataset shape, columns, missing values, duplicates, and churn
+distribution.
+
+## Reports
+
+The `reports/` directory contains CSV outputs for model comparisons,
+hyperparameter tuning, class-imbalance experiments, threshold optimization,
+final evaluation, and selected feature-importance results. The `reports/figures/`
+directory contains the exploratory analysis charts.
+
+## Disclaimer
+
+This application provides a machine learning estimate, not a guarantee of
+future customer behavior. Use predictions as decision-support information,
+alongside customer context and professional judgment.
 
 ## Author
 
