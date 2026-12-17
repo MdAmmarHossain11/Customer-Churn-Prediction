@@ -25,6 +25,8 @@ prediction. These outputs are estimates and are not guaranteed outcomes.
 - Jupyter Notebook
 - Streamlit
 
+**Live link: ** https://customer-churn-prediction-by-ammar.streamlit.app/
+
 ## Dataset
 
 The source dataset is the
