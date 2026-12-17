@@ -1,5 +1,13 @@
 # Customer Churn Prediction
 
+![Python](https://img.shields.io/badge/Python-3.12-blue.svg?logo=python&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white)
+![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-Gradient%20Boosting-EC6B23)
+![Streamlit](https://img.shields.io/badge/Streamlit-Deployed-FF4B4B?logo=streamlit&logoColor=white)
+![Joblib](https://img.shields.io/badge/Joblib-Model%20Persistence-3776AB)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+
 An end-to-end machine learning project for exploring and predicting
 telecommunications customer churn. The project includes data exploration,
 preprocessing, model training and evaluation notebooks, saved evaluation
@@ -25,7 +33,7 @@ prediction. These outputs are estimates and are not guaranteed outcomes.
 - Jupyter Notebook
 - Streamlit
 
-**Live link: ** https://customer-churn-prediction-by-ammar.streamlit.app/
+**Live link:** https://customer-churn-prediction-by-ammar.streamlit.app/
 
 ## Dataset
 
@@ -240,4 +248,14 @@ alongside customer context and professional judgment.
 
 ## Author
 
-Md. Ammar Hossain
+**Md. Ammar Hossain**
+
+## License
+
+This project is licensed under the **MIT License**.
+
+See the [`LICENSE`](LICENSE) file for more information.
+
+## Support
+
+If you find this project useful or interesting, consider giving the repository a ⭐ on GitHub.
