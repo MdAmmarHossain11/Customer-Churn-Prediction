@@ -39,7 +39,7 @@ with st.sidebar:
     # st.metric("PR-AUC", "66.4%")
 
     st.info(
-        "**Estimates only:** :red[predictions are not guaranteed outcomes "
+        "**Estimates only:** :red[Predictions are not guaranteed outcomes "
         "and should support, not replace, informed customer-service decisions.]"
     )
 
