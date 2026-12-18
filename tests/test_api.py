@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app
 
+from io import BytesIO
 
 client = TestClient(app)
 
@@ -223,6 +224,86 @@ def test_batch_size_limit():
     response = client.post(
         "/predict/batch",
         json={"customers": customers}
+    )
+
+    assert response.status_code == 422
+
+
+# --------------------------------------------------
+# Test 10: CSV Batch Prediction
+# --------------------------------------------------
+
+def test_csv_prediction():
+
+    import pandas as pd
+    from io import StringIO
+
+    csv_content = pd.DataFrame(
+        [SAMPLE_CUSTOMER]
+    ).to_csv(index=False)
+
+    response = client.post(
+        "/predict/csv",
+        files={
+            "file": (
+                "customers.csv",
+                csv_content.encode("utf-8"),
+                "text/csv"
+            )
+        }
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_customers"] == 1
+
+    assert len(data["results"]) == 1
+
+    assert data["results"][0]["prediction"] in [0, 1]
+
+
+# --------------------------------------------------
+# Test 11: Invalid CSV File Extension
+# --------------------------------------------------
+
+def test_invalid_csv_extension():
+
+    response = client.post(
+        "/predict/csv",
+        files={
+            "file": (
+                "customers.txt",
+                b"some text",
+                "text/plain"
+            )
+        }
+    )
+
+    assert response.status_code == 400
+
+
+# --------------------------------------------------
+# Test 12: CSV Missing Required Columns
+# --------------------------------------------------
+
+def test_csv_missing_columns():
+
+    csv_content = (
+        "gender,tenure\n"
+        "Female,12\n"
+    )
+
+    response = client.post(
+        "/predict/csv",
+        files={
+            "file": (
+                "invalid.csv",
+                csv_content.encode("utf-8"),
+                "text/csv"
+            )
+        }
     )
 
     assert response.status_code == 422
