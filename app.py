@@ -39,46 +39,52 @@ with st.sidebar:
     # st.metric("PR-AUC", "66.4%")
 
     st.info(
-        "Estimates only: predictions are not guaranteed outcomes and "
-        "should support, not replace, informed customer-service decisions."
+        "**Estimates only:** :red[predictions are not guaranteed outcomes "
+        "and should support, not replace, informed customer-service decisions.]"
     )
 
 
-FORM_DEFAULTS = {
-    "gender": "Male",
-    "senior_citizen": 0,
-    "partner": "Yes",
-    "dependents": "Yes",
-    "tenure": 12,
-    "phone_service": "Yes",
-    "multiple_lines": "No",
-    "internet_service": "DSL",
-    "online_security": "Yes",
-    "online_backup": "Yes",
-    "device_protection": "Yes",
-    "tech_support": "Yes",
-    "streaming_tv": "Yes",
-    "streaming_movies": "Yes",
-    "contract": "Month-to-month",
-    "paperless_billing": "Yes",
-    "payment_method": "Electronic check",
-    "monthly_charges": 70.0,
-    "total_charges": 840.0
-}
+FORM_FIELDS = (
+    "gender",
+    "senior_citizen",
+    "partner",
+    "dependents",
+    "tenure",
+    "phone_service",
+    "multiple_lines",
+    "internet_service",
+    "online_security",
+    "online_backup",
+    "device_protection",
+    "tech_support",
+    "streaming_tv",
+    "streaming_movies",
+    "contract",
+    "paperless_billing",
+    "payment_method",
+    "monthly_charges",
+    "total_charges",
+)
 
 
 def reset_customer_form():
-    for field, value in FORM_DEFAULTS.items():
-        st.session_state[field] = value
+    for field in FORM_FIELDS:
+        st.session_state[field] = None
 
 
-for field, value in FORM_DEFAULTS.items():
-    st.session_state.setdefault(field, value)
+if "customer_form_initialized" not in st.session_state:
+    reset_customer_form()
+    st.session_state.customer_form_initialized = True
 
 
 # Custom styling
 st.markdown("""
 <style>
+    .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 3rem;
+    }
+
     .main-title {
         font-size: 36px;
         font-weight: 700;
@@ -167,12 +173,16 @@ with st.form("customer_prediction_form"):
         gender = st.selectbox(
             "Gender",
             ["Male", "Female"],
+            index=None,
+            placeholder="Select gender",
             key="gender"
         )
 
         senior_citizen = st.selectbox(
             "Senior Citizen",
             [0, 1],
+            index=None,
+            placeholder="Select an option",
             format_func=lambda x: "Yes" if x == 1 else "No",
             key="senior_citizen"
         )
@@ -181,12 +191,16 @@ with st.form("customer_prediction_form"):
         partner = st.selectbox(
             "Has Partner?",
             ["Yes", "No"],
+            index=None,
+            placeholder="Select an option",
             key="partner"
         )
 
         dependents = st.selectbox(
             "Has Dependents?",
             ["Yes", "No"],
+            index=None,
+            placeholder="Select an option",
             key="dependents"
         )
 
@@ -195,6 +209,7 @@ with st.form("customer_prediction_form"):
             "Tenure (Months)",
             min_value=0,
             max_value=72,
+            value=None,
             step=1,
             key="tenure"
         )
@@ -209,30 +224,40 @@ with st.form("customer_prediction_form"):
         phone_service = st.selectbox(
             "Phone Service",
             ["Yes", "No"],
+            index=None,
+            placeholder="Select an option",
             key="phone_service"
         )
 
         multiple_lines = st.selectbox(
             "Multiple Lines",
             ["No", "Yes", "No phone service"],
+            index=None,
+            placeholder="Select an option",
             key="multiple_lines"
         )
 
         internet_service = st.selectbox(
             "Internet Service",
             ["DSL", "Fiber optic", "No"],
+            index=None,
+            placeholder="Select an option",
             key="internet_service"
         )
 
         online_security = st.selectbox(
             "Online Security",
             ["Yes", "No", "No internet service"],
+            index=None,
+            placeholder="Select an option",
             key="online_security"
         )
 
         online_backup = st.selectbox(
             "Online Backup",
             ["Yes", "No", "No internet service"],
+            index=None,
+            placeholder="Select an option",
             key="online_backup"
         )
 
@@ -240,24 +265,32 @@ with st.form("customer_prediction_form"):
         device_protection = st.selectbox(
             "Device Protection",
             ["Yes", "No", "No internet service"],
+            index=None,
+            placeholder="Select an option",
             key="device_protection"
         )
 
         tech_support = st.selectbox(
             "Tech Support",
             ["Yes", "No", "No internet service"],
+            index=None,
+            placeholder="Select an option",
             key="tech_support"
         )
 
         streaming_tv = st.selectbox(
             "Streaming TV",
             ["Yes", "No", "No internet service"],
+            index=None,
+            placeholder="Select an option",
             key="streaming_tv"
         )
 
         streaming_movies = st.selectbox(
             "Streaming Movies",
             ["Yes", "No", "No internet service"],
+            index=None,
+            placeholder="Select an option",
             key="streaming_movies"
         )
 
@@ -275,12 +308,16 @@ with st.form("customer_prediction_form"):
                 "One year",
                 "Two year"
             ],
+            index=None,
+            placeholder="Select a contract",
             key="contract"
         )
 
         paperless_billing = st.selectbox(
             "Paperless Billing",
             ["Yes", "No"],
+            index=None,
+            placeholder="Select an option",
             key="paperless_billing"
         )
 
@@ -292,6 +329,8 @@ with st.form("customer_prediction_form"):
                 "Bank transfer (automatic)",
                 "Credit card (automatic)"
             ],
+            index=None,
+            placeholder="Select a payment method",
             key="payment_method"
         )
 
@@ -300,6 +339,7 @@ with st.form("customer_prediction_form"):
             "Monthly Charges ($)",
             min_value=0.0,
             max_value=200.0,
+            value=None,
             step=1.0,
             key="monthly_charges"
         )
@@ -308,6 +348,7 @@ with st.form("customer_prediction_form"):
             "Total Charges ($)",
             min_value=0.0,
             max_value=20000.0,
+            value=None,
             step=10.0,
             key="total_charges"
         )
@@ -330,78 +371,89 @@ st.button(
 
 # Prediction
 if predict_clicked:
+    missing_fields = [
+        field for field in FORM_FIELDS
+        if st.session_state.get(field) is None
+    ]
 
-    customer_data = {
-        "gender": gender,
-        "SeniorCitizen": senior_citizen,
-        "Partner": partner,
-        "Dependents": dependents,
-        "tenure": tenure,
-        "PhoneService": phone_service,
-        "MultipleLines": multiple_lines,
-        "InternetService": internet_service,
-        "OnlineSecurity": online_security,
-        "OnlineBackup": online_backup,
-        "DeviceProtection": device_protection,
-        "TechSupport": tech_support,
-        "StreamingTV": streaming_tv,
-        "StreamingMovies": streaming_movies,
-        "Contract": contract,
-        "PaperlessBilling": paperless_billing,
-        "PaymentMethod": payment_method,
-        "MonthlyCharges": monthly_charges,
-        "TotalCharges": total_charges
-    }
-
-    validation_errors = []
-
-    if phone_service == "No" and multiple_lines != "No phone service":
-        validation_errors.append(
-            "When Phone Service is No, Multiple Lines must be No phone service."
-        )
-
-    if internet_service == "No":
-
-        internet_features = {
-            "Online Security": online_security,
-            "Online Backup": online_backup,
-            "Device Protection": device_protection,
-            "Tech Support": tech_support,
-            "Streaming TV": streaming_tv,
-            "Streaming Movies": streaming_movies
-        }
-
-        for feature, value in internet_features.items():
-
-            if value != "No internet service":
-                validation_errors.append(
-                    f"{feature} must be No internet service."
-                )
-
-    if internet_service != "No":
-
-        internet_features = [
-            online_security,
-            online_backup,
-            device_protection,
-            tech_support,
-            streaming_tv,
-            streaming_movies
-        ]
-
-        if "No internet service" in internet_features:
-            validation_errors.append(
-                "Internet-related options must match the selected Internet Service."
-            )
-
-    if validation_errors:
-
-        for error in validation_errors:
-            st.warning(error)
+    if missing_fields:
+        st.error("Please fill in every field to predict churn.")
 
     else:
-        try:
-            result = predict_churn(customer_data)
+        customer_data = {
+            "gender": gender,
+            "SeniorCitizen": senior_citizen,
+            "Partner": partner,
+            "Dependents": dependents,
+            "tenure": tenure,
+            "PhoneService": phone_service,
+            "MultipleLines": multiple_lines,
+            "InternetService": internet_service,
+            "OnlineSecurity": online_security,
+            "OnlineBackup": online_backup,
+            "DeviceProtection": device_protection,
+            "TechSupport": tech_support,
+            "StreamingTV": streaming_tv,
+            "StreamingMovies": streaming_movies,
+            "Contract": contract,
+            "PaperlessBilling": paperless_billing,
+            "PaymentMethod": payment_method,
+            "MonthlyCharges": monthly_charges,
+            "TotalCharges": total_charges
+        }
+
+        validation_errors = []
+
+        if phone_service == "No" and multiple_lines != "No phone service":
+            validation_errors.append(
+                "When Phone Service is No, Multiple Lines must be No phone service."
+            )
+
+        if internet_service == "No":
+
+            internet_features = {
+                "Online Security": online_security,
+                "Online Backup": online_backup,
+                "Device Protection": device_protection,
+                "Tech Support": tech_support,
+                "Streaming TV": streaming_tv,
+                "Streaming Movies": streaming_movies
+            }
+
+            for feature, value in internet_features.items():
+
+                if value != "No internet service":
+                    validation_errors.append(
+                        f"{feature} must be No internet service."
+                    )
+
+        if internet_service != "No":
+
+            internet_features = [
+                online_security,
+                online_backup,
+                device_protection,
+                tech_support,
+                streaming_tv,
+                streaming_movies
+            ]
+
+            if "No internet service" in internet_features:
+                validation_errors.append(
+                    "Internet-related options must match the selected Internet Service."
+                )
+
+        if validation_errors:
+
+            for error in validation_errors:
+                st.warning(error)
+
+        else:
+            try:
+                result = predict_churn(customer_data)
+            except Exception as error:
+                st.error(f"Prediction failed: {error}")
+                st.stop()
 
             churn_probability = result["churn_probability"]
             risk_level = result["risk_level"]
@@ -469,9 +521,4 @@ if predict_clicked:
                 "This model provides an estimate, not a guaranteed outcome. "
                 "Use the result alongside customer context and professional "
                 "judgment."
-            )
-
-        except Exception as error:
-            st.error(
-                f"Prediction failed: {error}"
             )
