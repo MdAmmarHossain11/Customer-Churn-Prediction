@@ -1,261 +1,414 @@
 # Customer Churn Prediction
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue.svg?logo=python&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white)
-![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)
-![XGBoost](https://img.shields.io/badge/XGBoost-Gradient%20Boosting-EC6B23)
-![Streamlit](https://img.shields.io/badge/Streamlit-Deployed-FF4B4B?logo=streamlit&logoColor=white)
-![Joblib](https://img.shields.io/badge/Joblib-Model%20Persistence-3776AB)
+![Scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-Gradient_Boosting-EC6B23)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-12%20passed-success)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-An end-to-end machine learning project for exploring and predicting
-telecommunications customer churn. The project includes data exploration,
-preprocessing, model training and evaluation notebooks, saved evaluation
-reports, and a Streamlit application for interactive predictions.
+An end-to-end machine-learning application that estimates the likelihood that a telecom customer will churn. The project combines exploratory data analysis, reproducible preprocessing, model comparison, class-imbalance experiments, hyperparameter tuning, a FastAPI prediction service, and a Streamlit user interface.
 
-## Project overview
+> **Model disclaimer:** Predictions are decision-support estimates, not guaranteed customer outcomes. They should be interpreted alongside customer context and business judgment.
 
-The goal is to estimate whether a telecom customer is likely to leave the
-service based on their account, service, demographic, and billing information.
-The project uses the IBM Telco Customer Churn dataset and predicts its
-`Churn` target.
+## Business problem
 
-The current interactive application uses a tuned XGBoost classifier. It
-displays an estimated churn probability, a risk band, and a threshold-based
-prediction. These outputs are estimates and are not guaranteed outcomes.
+Customer churn directly affects recurring revenue and retention costs. This project frames churn as a binary classification problem: identify customers who are likely to leave so that a retention team can prioritize proactive outreach, service improvements, or appropriate offers.
 
-## Technology stack
+The model uses demographic, account, service, contract, and billing information to estimate the probability of churn for an individual customer or a batch of customers.
 
-- Python
-- Pandas and NumPy
-- Scikit-learn and XGBoost
-- Matplotlib and Seaborn
-- Jupyter Notebook
-- Streamlit
+## Highlights
 
-**Live link:** https://customer-churn-prediction-by-ammar.streamlit.app/
+- **Selected model:** tuned XGBoost classifier
+- **Decision threshold:** 0.62, selected on validation data to maximize F1-score
+- **Final test F1-score:** 63.35%
+- **Final test recall:** 69.79% of churners identified
+- **API:** single, JSON batch, and CSV batch prediction endpoints
+- **Frontend:** validated Streamlit form backed by the FastAPI service
+- **Automated API tests:** 12 passed
+
+## System architecture
+
+```mermaid
+flowchart LR
+    A[IBM Telco Customer Churn data] --> B[EDA and preprocessing notebooks]
+    B --> C[Preprocessor artifact]
+    B --> D[Tuned XGBoost model package]
+    E[Streamlit frontend] -->|POST /predict| F[FastAPI service]
+    F --> G[Pydantic input validation]
+    G --> C
+    C --> D
+    D --> H[Probability, risk level, and prediction]
+    H --> E
+```
+
+### Prediction workflow
+
+1. A user enters all 19 customer fields in Streamlit, or a client submits JSON/CSV to FastAPI.
+2. The UI and API validate field values and dependent service choices.
+3. FastAPI loads the saved `ColumnTransformer` preprocessor and XGBoost model package.
+4. Inputs are transformed into the same 45-feature representation used during training.
+5. The model returns churn probability; a probability of at least **0.62** is classified as churn.
+6. The response includes the binary prediction, probability, descriptive risk band, and decision threshold.
 
 ## Dataset
 
-The source dataset is the
-[IBM Telco Customer Churn dataset on Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn).
-The CSV is not included in the repository. Download it and save it as:
+The project uses the [IBM Telco Customer Churn dataset on Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn).
+
+| Item | Verified value |
+| --- | ---: |
+| Customers | 7,043 |
+| Raw columns | 21 |
+| Modeling features | 19 |
+| Churned customers | 1,869 (26.54%) |
+| Retained customers | 5,174 (73.46%) |
+| Train/test split | 5,634 / 1,409 |
+| Split strategy | Stratified, 80/20, `random_state=42` |
+
+The raw dataset is intentionally ignored by Git. To reproduce the notebook workflow, download the CSV and save it as:
 
 ```text
 data/raw/telco_customer_churn.csv
 ```
 
-The notebooks report 7,043 customer records, including 1,869 churned and
-5,174 retained customers. The preprocessing workflow converts `TotalCharges`
-to numeric, handles missing values, removes `customerID`, separates the
-features from the `Churn` target, and uses a stratified train/test split.
-The saved split contains 5,634 training rows and 1,409 test rows.
+## Exploratory data analysis
 
-The raw dataset and generated data files are excluded from Git by
-`.gitignore`. Obtain the dataset from its source before running the data
-inspection and notebook workflows.
+The analysis identifies meaningful retention signals. These relationships are descriptive, not causal.
 
-## Modeling workflow
+| Finding | Business interpretation |
+| --- | --- |
+| Month-to-month customers have a 42.71% churn rate. | Customers without a long-term commitment are a key retention segment. |
+| Two-year contracts have a 2.83% churn rate. | Longer commitments are strongly associated with retention. |
+| Mean tenure is 17.98 months for churned customers versus 37.57 months for retained customers. | Early-tenure customers may benefit from onboarding and engagement interventions. |
+| Mean monthly charge is $74.44 for churned customers versus $61.27 for retained customers. | Pricing, perceived value, or service quality should be reviewed for higher-charge segments. |
+| Fiber-optic customers have a 41.89% churn rate. | This service segment merits targeted investigation. |
+| Electronic-check users have a 45.29% churn rate. | Payment experience may be a useful retention touchpoint. |
+| Customers without online security or tech support have churn rates of 41.77% and 41.64%. | Support and security add-ons may be associated with retention opportunities. |
 
-The notebooks are numbered in the recommended order:
+The exploratory workflow also found 11 whitespace-only `TotalCharges` values, no duplicate rows, and no IQR-detected outliers in tenure, monthly charges, or total charges.
 
-1. `01_data_understanding.ipynb` - initial dataset understanding.
-2. `02_eda.ipynb` - exploratory analysis and business observations.
-3. `03_preprocessing.ipynb` - data cleaning, stratified splitting, and
-   numerical/categorical preprocessing pipelines.
-4. `04_model_training.ipynb` - trains Logistic Regression, Decision Tree,
-   Random Forest, and XGBoost models.
-5. `05_model_evaluation.ipynb` - compares model performance and reviews
-   evaluation results.
-6. `06_model_optimization.ipynb` - investigates class imbalance, tunes model
-   parameters, optimizes a classification threshold, and saves the final
-   prediction package.
+| Churn distribution | Tenure by churn | Monthly charges by churn |
+| --- | --- | --- |
+| ![Churn distribution](reports/figures/01_churn_distribution.png) | ![Tenure by churn](reports/figures/04_tenure_by_churn.png) | ![Monthly charges by churn](reports/figures/05_monthly_charges_by_churn.png) |
 
-The preprocessing workflow uses a fitted preprocessing pipeline so prediction
-inputs receive the same transformations used during training. Model
-optimization investigates class weighting, SMOTE, and XGBoost
-`scale_pos_weight`; the tuned model parameters are selected using
-cross-validation with F1 as the scoring metric.
+## Preprocessing pipeline
 
-## Final model evaluation
+The preprocessing workflow is fit on the training data only and reused for inference.
 
-The final evaluation report is `reports/final_model_evaluation.csv`. It records
-the following results for the tuned XGBoost model at a classification
-threshold of approximately `0.62`:
+1. Converts `TotalCharges` to numeric; its 11 whitespace-only values become missing.
+2. Removes `customerID`, which is an identifier rather than a predictive customer attribute.
+3. Splits data using a stratified 80/20 train/test split.
+4. Applies median imputation and `StandardScaler` to four numeric features: `SeniorCitizen`, `tenure`, `MonthlyCharges`, and `TotalCharges`.
+5. Applies most-frequent imputation and `OneHotEncoder(handle_unknown="ignore")` to 15 categorical features.
+6. Combines transformations with a scikit-learn `ColumnTransformer`.
 
-| Metric | Result |
+The fitted pipeline produces **45 transformed features** and is saved as `models/preprocessor.joblib`.
+
+## Model development and selection
+
+Initial models were trained and compared on the held-out test split.
+
+| Model | Accuracy | Precision | Recall | F1-score | ROC-AUC | PR-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Logistic Regression | 80.55% | 65.72% | 55.88% | 60.40% | 84.19% | 63.34% |
+| XGBoost | 80.70% | 67.35% | 52.94% | 59.28% | 84.44% | 66.24% |
+| Random Forest | 77.57% | 60.00% | 46.52% | 52.41% | 81.86% | 60.75% |
+| Decision Tree | 72.89% | 48.96% | 50.53% | 49.74% | 65.73% | 37.87% |
+
+Although Logistic Regression had the strongest default-threshold F1-score, XGBoost had the strongest ranking metrics. It was retained for further optimization and ultimately selected after threshold optimization.
+
+### Class imbalance handling
+
+The training set contains 4,139 non-churn and 1,495 churn records, an imbalance ratio of approximately 2.77:1. The project evaluated:
+
+- Class-weighted Logistic Regression
+- Class-weighted Random Forest
+- XGBoost with `scale_pos_weight`
+- SMOTE with Logistic Regression and Random Forest
+
+The best initial validation F1-score came from class-weighted Logistic Regression (0.6331). SMOTE was competitive, but class weighting avoided creating synthetic examples. These experiments informed model selection rather than replacing the final threshold-optimized comparison.
+
+### Hyperparameter tuning and threshold optimization
+
+`RandomizedSearchCV` with stratified 3-fold cross-validation and F1 scoring was used for Logistic Regression, Random Forest, and XGBoost.
+
+The selected XGBoost configuration is:
+
+```text
+n_estimators=400
+max_depth=2
+learning_rate=0.05
+subsample=0.9
+colsample_bytree=0.8
+scale_pos_weight=2.7684
+random_state=42
+```
+
+Thresholds from 0.10 to 0.90 were evaluated on validation probabilities. XGBoost produced the best validation F1-score at **0.62**:
+
+| Model | Best threshold | Validation precision | Validation recall | Validation F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic Regression – tuned | 0.64 | 61.59% | 67.56% | 64.43% |
+| **XGBoost – tuned** | **0.62** | **61.88%** | **70.57%** | **65.94%** |
+| Random Forest – tuned | 0.57 | 59.15% | 70.23% | 64.22% |
+
+The selected XGBoost model was then refit on the full original training set and evaluated on the untouched test set.
+
+## Final model performance
+
+| Metric | Test result |
 | --- | ---: |
+| Model | Tuned XGBoost |
+| Classification threshold | 0.62 |
 | Accuracy | 78.57% |
 | Precision | 58.00% |
 | Recall | 69.79% |
-| F1 score | 63.35% |
+| F1-score | 63.35% |
 | ROC-AUC | 84.50% |
 | PR-AUC | 66.39% |
 
-Accuracy measures the share of all predictions that are correct. Precision
-measures how often predicted churners actually churn; recall measures how
-many actual churners are identified. F1 balances precision and recall.
-ROC-AUC and PR-AUC summarize ranking performance across thresholds.
+The 0.62 threshold maximized validation F1-score for the selected XGBoost model. It is stricter than the default 0.50 threshold and should be revisited if the relative business cost of missed churners and unnecessary retention actions changes.
 
-The application also assigns descriptive risk bands based on probability:
+Risk bands shown in the application are descriptive and separate from the classification threshold:
 
-- **Low risk:** below 30%
-- **Medium risk:** from 30% to below 60%
-- **High risk:** 60% or above
+- **Low:** probability below 0.30
+- **Medium:** probability from 0.30 to below 0.60
+- **High:** probability of 0.60 or higher
 
-These risk bands are separate from the model's approximately 62% classification
-threshold. A risk band is descriptive; the threshold determines the
-likely-to-churn versus unlikely-to-churn prediction.
+## Streamlit frontend
 
-## Project structure
+The Streamlit application provides:
 
-```text
-CustomerChurnPrediction/
-|-- app.py
-|-- requirements.txt
-|-- README.md
-|-- LICENSE
-|-- .gitignore
-|-- src/
-|   |-- __init__.py
-|   |-- inspect_data.py
-|   `-- prediction.py
-|-- data/
-|   |-- raw/
-|   |   |-- .gitkeep
-|   |   `-- telco_customer_churn.csv       # download separately; ignored by Git
-|   `-- processed/
-|       |-- .gitkeep
-|       `-- processed_data.joblib           # generated by notebook 03; ignored
-|-- models/
-|   |-- .gitkeep
-|   |-- preprocessor.joblib                 # generated by notebook 03; ignored
-|   |-- final_churn_model_package.joblib    # generated by notebook 06; ignored
-|   |-- final_churn_model.joblib            # generated model; ignored
-|   |-- decision_tree.joblib                # generated model; ignored
-|   |-- logistic_regression.joblib          # generated model; ignored
-|   |-- random_forest.joblib                # generated model; ignored
-|   `-- xgboost.joblib                      # generated model; ignored
-|-- notebooks/
-|   |-- 01_data_understanding.ipynb
-|   |-- 02_eda.ipynb
-|   |-- 03_preprocessing.ipynb
-|   |-- 04_model_training.ipynb
-|   |-- 05_model_evaluation.ipynb
-|   `-- 06_model_optimization.ipynb
-`-- reports/
-    |-- final_model_evaluation.csv
-    |-- hyperparameter_tuning_results.csv
-    |-- imbalance_handling_results.csv
-    |-- model_evaluation_results.csv
-    |-- random_forest_feature_importance.csv
-    |-- threshold_optimization_results.csv
-    |-- xgboost_feature_importance.csv
-    `-- figures/
-        |-- 01_churn_distribution.png
-        |-- 02_numerical_distributions.png
-        |-- 03_categorical_distributions.png
-        |-- 04_tenure_by_churn.png
-        |-- 05_monthly_charges_by_churn.png
-        `-- 06_correlation_heatmap.png
+- A blank 19-field customer form grouped into customer, service, and contract/billing sections
+- Required-field feedback before a prediction can be submitted
+- Validation of phone-service and internet-service combinations
+- A clear/reset form action
+- Churn probability, risk band, threshold, and churn decision
+- Suggested retention or customer-success actions based on the result
+- User-friendly API connection, timeout, and HTTP-error messages
+
+The frontend calls the FastAPI service rather than loading the model directly. It requires an API base URL in `.streamlit/secrets.toml`, which is ignored by Git:
+
+```toml
+# .streamlit/secrets.toml
+API_BASE_URL = "http://127.0.0.1:8000"
 ```
 
-Files marked as generated are local artifacts and are not tracked by Git.
-In particular, the Streamlit app requires both
-`models/final_churn_model_package.joblib` and `models/preprocessor.joblib`.
+## FastAPI service
 
-## Requirements and installation
+The API validates input using Pydantic schemas before invoking the prediction module.
 
-The development environment uses Python 3.12.4. From the project root, create
-and activate a virtual environment, then install the pinned dependencies:
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/` | API welcome message and documentation path |
+| `GET` | `/health` | Health-check response |
+| `POST` | `/predict` | Predict churn for one customer |
+| `POST` | `/predict/batch` | Predict churn for 1–100 customer records |
+| `POST` | `/predict/csv` | Upload a CSV for batch scoring; 5 MB and 5,000-row limits |
+
+Interactive API documentation is available locally at `http://127.0.0.1:8000/docs` after the service starts.
+
+### Single-prediction example
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "gender": "Female",
+    "SeniorCitizen": 0,
+    "Partner": "Yes",
+    "Dependents": "No",
+    "tenure": 12,
+    "PhoneService": "Yes",
+    "MultipleLines": "No",
+    "InternetService": "Fiber optic",
+    "OnlineSecurity": "No",
+    "OnlineBackup": "Yes",
+    "DeviceProtection": "No",
+    "TechSupport": "No",
+    "StreamingTV": "Yes",
+    "StreamingMovies": "Yes",
+    "Contract": "Month-to-month",
+    "PaperlessBilling": "Yes",
+    "PaymentMethod": "Electronic check",
+    "MonthlyCharges": 85.5,
+    "TotalCharges": 1026.0
+  }'
+```
+
+The example request above produced the following response against the local model artifacts during documentation review:
+
+```json
+{
+  "prediction": 1,
+  "prediction_label": "Churn",
+  "churn_probability": 0.8236703276634216,
+  "risk_level": "High",
+  "threshold": 0.6199999999999998
+}
+```
+
+### Batch and CSV requests
+
+For JSON batch scoring, send `{"customers": [<customer-1>, <customer-2>]}` to `/predict/batch`. The response contains `total_customers` and one prediction object per customer.
+
+For CSV scoring, provide all 19 model input columns and upload the file to `/predict/csv`:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predict/csv" \
+  -F "file=@customers.csv"
+```
+
+Extra CSV columns are ignored; missing required columns or invalid service combinations return validation errors.
+
+## Installation and local execution
+
+### 1. Clone and create a virtual environment
 
 ```powershell
+git clone https://github.com/MdAmmarHossain11/Customer-Churn-Prediction.git
+cd Customer-Churn-Prediction
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-On macOS or Linux, activate the environment with:
+On macOS or Linux:
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-## Prepare model artifacts
+### 2. Configure the Streamlit-to-API connection
 
-The raw dataset and model files are not included in Git. To prepare them:
+Create `.streamlit/secrets.toml` as shown in the Streamlit section, using a local API URL for local development. Do not commit this file.
 
-1. Download the dataset and place the CSV at
-   `data/raw/telco_customer_churn.csv`.
-2. Start Jupyter from the project root:
+### 3. Start the API
 
-   ```bash
-   jupyter notebook
-   ```
+```bash
+uvicorn api.main:app --reload
+```
 
-3. Run the notebooks in order. At minimum, run
-   `03_preprocessing.ipynb` to create
-   `data/processed/processed_data.joblib` and
-   `models/preprocessor.joblib`, then run
-   `06_model_optimization.ipynb` to create
-   `models/final_churn_model_package.joblib`.
+### 4. Start the Streamlit application
 
-The earlier notebooks document the dataset exploration, training, and
-evaluation work. Run them in sequence to reproduce the full workflow.
-
-## Run the Streamlit application
-
-After preparing the model artifacts and installing the dependencies, run:
+In a second terminal with the environment activated:
 
 ```bash
 streamlit run app.py
 ```
 
-Streamlit opens the application in a browser. Enter the customer's demographic,
-service, contract, and billing details, then select **Predict Churn**. The app
-validates related service selections, displays the churn probability and risk
-band, and provides a **Clear / Reset Form** option.
-
-The prediction code in `src/prediction.py` expects 19 customer features and
-returns the predicted class, churn probability, risk level, and the threshold
-loaded from the final model package.
-
-## Inspect the raw dataset
-
-After placing the CSV in the expected location, run the data inspection
-module from the project root:
+### 5. Run tests
 
 ```bash
-python -m src.inspect_data
+pytest -q
 ```
 
-It reports the dataset shape, columns, missing values, duplicates, and churn
-distribution.
+Latest verified result:
 
-## Reports
+```text
+12 passed, 1 warning
+```
 
-The `reports/` directory contains CSV outputs for model comparisons,
-hyperparameter tuning, class-imbalance experiments, threshold optimization,
-final evaluation, and selected feature-importance results. The `reports/figures/`
-directory contains the exploratory analysis charts.
+### Reproduce the training workflow
 
-## Disclaimer
+The inference artifacts `models/preprocessor.joblib` and `models/final_churn_model_package.joblib` are currently version-controlled and are used by the API. The raw dataset and processed dataset are ignored, so they must be prepared to rerun the notebooks.
 
-This application provides a machine learning estimate, not a guarantee of
-future customer behavior. Use predictions as decision-support information,
-alongside customer context and professional judgment.
+Install the notebook-only dependencies that are imported by the workflow but are not presently listed in `requirements.txt`:
+
+```bash
+python -m pip install imbalanced-learn matplotlib seaborn scipy jupyter
+```
+
+Then run the notebooks in order:
+
+```text
+01_data_understanding.ipynb
+02_eda.ipynb
+03_preprocessing.ipynb
+04_model_training.ipynb
+05_model_evaluation.ipynb
+06_model_optimization.ipynb
+```
+
+## Testing
+
+`tests/test_api.py` contains 12 API tests covering:
+
+- Root and health endpoints
+- Single and JSON batch prediction
+- Input-range and dependent-service validation
+- Empty and oversized batch validation
+- Valid CSV scoring
+- Invalid CSV extension and missing-column handling
+
+Current gaps include Streamlit UI tests, direct unit tests for `src/prediction.py`, and edge-case CSV coverage for file size, row count, malformed files, and invalid row values.
+
+## Technologies
+
+- Python
+- Pandas and NumPy
+- scikit-learn
+- XGBoost
+- imbalanced-learn / SMOTE
+- FastAPI and Pydantic
+- Streamlit
+- Joblib
+- Matplotlib and Seaborn
+- Pytest
+- Jupyter Notebook
+
+## Project structure
+
+```text
+CustomerChurnPrediction/
+├── app.py                         # Streamlit client
+├── api/
+│   ├── main.py                    # FastAPI routes
+│   ├── schemas.py                 # Pydantic schemas
+│   └── openapi.json               # Checked-in API schema; currently stale
+├── data/
+│   ├── raw/                       # Ignored source dataset location
+│   └── processed/                 # Ignored processed-data location
+├── models/
+│   ├── preprocessor.joblib
+│   └── final_churn_model_package.joblib
+├── notebooks/                     # Six analysis, training, and optimization notebooks
+├── reports/
+│   ├── figures/                   # EDA charts
+│   └── *.csv                      # Evaluation and tuning outputs
+├── src/
+│   ├── inspect_data.py
+│   └── prediction.py
+├── tests/
+│   └── test_api.py
+├── requirements.txt
+└── README.md
+```
+
+## Deployment
+
+The repository contains a Streamlit secret-based API configuration, but external deployment availability was not independently verified during this documentation review. For that reason, this README does not label an external URL as live. Confirmed production URLs can be added here after a deployment health check.
+
+## Limitations and future improvements
+
+- This is a retrospective supervised-learning model; it does not establish why a customer churns.
+- Results depend on the dataset and may not generalize to another telecom provider without validation and retraining.
+- The classification threshold should reflect current retention costs and campaign capacity.
+- Add CI, deployment-as-code, model/data versioning, and monitoring before production use.
+- Expand test coverage for UI behavior, artifact compatibility, and API edge cases.
 
 ## Author
 
 **Md. Ammar Hossain**
 
+- GitHub: [MdAmmarHossain11](https://github.com/MdAmmarHossain11)
+- Repository: [Customer-Churn-Prediction](https://github.com/MdAmmarHossain11/Customer-Churn-Prediction)
+
 ## License
 
-This project is licensed under the **MIT License**.
-
-See the [`LICENSE`](LICENSE) file for more information.
-
-## Support
-
-If you find this project useful or interesting, consider giving the repository a ⭐ on GitHub.
+This project is licensed under the [MIT License](LICENSE).
