@@ -1,7 +1,7 @@
 import streamlit as st
 import requests
 
-API_BASE_URL = "http://127.0.0.1:8000"
+API_BASE_URL = st.secrets["API_BASE_URL"].rstrip("/")
 
 # Page configuration
 st.set_page_config(
