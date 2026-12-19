@@ -1,7 +1,7 @@
 import streamlit as st
+import requests
 
-from src.prediction import predict_churn
-
+API_BASE_URL = "http://127.0.0.1:8000"
 
 # Page configuration
 st.set_page_config(
@@ -369,6 +369,47 @@ st.button(
 )
 
 
+def get_prediction_from_api(customer_data):
+    """
+    Send customer information to FastAPI
+    and return the churn prediction.
+    """
+
+    api_url = f"{API_BASE_URL}/predict"
+
+    try:
+        response = requests.post(
+            api_url,
+            json=customer_data,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+
+    except requests.exceptions.ConnectionError:
+        raise Exception(
+            "Unable to connect to the prediction API. "
+            "Please make sure the FastAPI server is running."
+        )
+
+    except requests.exceptions.Timeout:
+        raise Exception(
+            "The prediction API request timed out."
+        )
+
+    except requests.exceptions.HTTPError as error:
+        raise Exception(
+            f"API request failed: {error.response.text}"
+        )
+
+    except requests.exceptions.RequestException as error:
+        raise Exception(
+            f"An unexpected API error occurred: {error}"
+        )
+
+
 # Prediction
 if predict_clicked:
     missing_fields = [
@@ -450,7 +491,7 @@ if predict_clicked:
 
         else:
             try:
-                result = predict_churn(customer_data)
+                result = get_prediction_from_api(customer_data)
             except Exception as error:
                 st.error(f"Prediction failed: {error}")
                 st.stop()
